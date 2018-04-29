@@ -54,7 +54,7 @@ Use the gpu module with framebuf module:
 ```
 import gpu, framebuf
 
-gpu.fb_init(640, 480, screen_w=1280, screen_h=800)
+gpu.fb_init(640, 480, screen_w=1280, screen_h=720)
 fb = framebuf.FrameBuffer(gpu.fb_data(), 640, 480, framebuf.RGB565) # framebuf from GPU
 fb.text('MicroPython!', 40, 32, 0xffff)
 fb.hline(40, 41, 100, 0xff80)
