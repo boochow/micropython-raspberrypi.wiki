@@ -45,3 +45,19 @@ print(p0.value())       # get value, 0 or 1
 p2 = Pin(27, Pin.IN, Pin.PULL_UP) # enable internal pull-up resistor
 p3 = Pin(22, Pin.OUT, value=1) # set pin high on creation
 ```
+Broadcom pin numbering is chosen to control pins not on the on-board connector (the pin connected to on-board LED for example).
+
+## GPU frame buffer
+
+GPU frame buffer is supported.
+Use the gpu module with framebuf module:
+```
+import gpu, framebuf
+
+gpu.fb_init(640,480,screen_w=1280,screen_h=800) # frame buffer size: 640x480, display signal: 1280x800
+fb = framebuf.FrameBuffer(gpu.fb_data(),640,480,framebuf.RGB565) # use GPU frame buffer as buffer for a FrameBuffer instance 
+fb.text('MicroPython!',40,32,0xffff) # draw text at (0, 20) with color=0xffff
+fb.line(100,40,120,100,0x7689)
+fb.rect(120,100,90,60,0x3333)
+fb.fill_rect(140,120,50,20,0xfa00)
+```
