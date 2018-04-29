@@ -1,4 +1,3 @@
-# Quick reference for the Raspberry Pi Zero / W
 ![](https://openclipart.org/download/280972/gpiopinsv3withpi.svg)
 ## General board control
 
