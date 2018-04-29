@@ -49,14 +49,15 @@ Broadcom pin numbering is chosen to control pins not on the on-board connector (
 
 ## GPU frame buffer
 
-GPU frame buffer is supported.
+GPU frame buffer is supported. The image is displayed on HDMI port.
 Use the gpu module with framebuf module:
 ```
 import gpu, framebuf
 
-gpu.fb_init(640,480,screen_w=1280,screen_h=800) # frame buffer size: 640x480, display signal: 1280x800
-fb = framebuf.FrameBuffer(gpu.fb_data(),640,480,framebuf.RGB565) # use GPU frame buffer as buffer for a FrameBuffer instance 
+gpu.fb_init(640,480,screen_w=1280,screen_h=800)
+fb = framebuf.FrameBuffer(gpu.fb_data(),640,480,framebuf.RGB565) # framebuf from GPU
 fb.text('MicroPython!',40,32,0xffff) # draw text at (0, 20) with color=0xffff
+fb.hline(40,41,100,0xff80)
 fb.line(100,40,120,100,0x7689)
 fb.rect(120,100,90,60,0x3333)
 fb.fill_rect(140,120,50,20,0xfa00)
