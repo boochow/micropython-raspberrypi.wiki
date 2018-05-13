@@ -1,4 +1,6 @@
-![](https://openclipart.org/download/280972/gpiopinsv3withpi.svg)GPIO pin chart from [openclipart](https://openclipart.org/detail/280972/raspberry-pi-3-gpio-pin-chart-with-pi)
+![GPIO pin chart](https://openclipart.org/image/640px/svg_to_png/280972/gpiopinsv3withpi.png)
+
+GPIO pin chart from [openclipart](https://openclipart.org/detail/280972/raspberry-pi-3-gpio-pin-chart-with-pi)
 ## General board control
 
 The MicroPython REPL is on UART1 (board pin #8=GPIO14=TX, board pin #10=GPIO15=RX) at baudrate 115200, 8 bits, none parity, 1 stop bit.
