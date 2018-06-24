@@ -39,7 +39,7 @@ from machine import Pin
 
 ld = Pin(47, Pin.OUT)   # create output pin on GPIO47 (on-board LED)
 ld.value(0)             # set pin to off/low
-ld.value(1)             # set pin to on/high
+ld(1)                   # set pin to on/high
 
 p0 = Pin(17, Pin.IN)    # create input pin on GPIO17 (board pin #11)
 print(p0.value())       # get value, 0 or 1
@@ -49,10 +49,75 @@ p3 = Pin(22, Pin.OUT, value=1) # set pin high on creation
 ```
 Broadcom pin numbering is chosen to control pins not on the on-board connector (the pin connected to on-board LED for example).
 
+## Hardware I2C Bus
+
+The hardware I2C bus only works on following pins: SDA is board pin #3 = GPIO2, SCL is board pin #5 = GPIO3. Software I2C is currently not implemented. 
+
+Use the machine.I2C class with bus ID of 1. Bus 0 and bus 2 are not available for users.
+
+```
+from machine import I2C
+
+# construct an I2C bus
+i2c = I2C(1)            # only bus #1 is available for application use
+i2c.scan()              # returns list of slave addresses
+
+i2c.readfrom(0x3a, 4)   # read 4 bytes from slave device with address 0x3a
+i2c.writeto(0x3a, '12') # write '12' to slave device with address 0x3a
+
+buf = bytearray(10)     # create a buffer with 10 bytes
+i2c.writeto(0x3a, buf)  # write the given buffer to the slave
+```
+
+## Hardware SPI bus
+
+The hardware SPI bus only works on following pins: MOSI is board pin #19 = GPIO10, MISO is board pin #21 = GPIO9, SCK is board pin #23 = GPIO11. Software SPI is currently not implemented. 
+
+Use the machine.SPI class with bus ID of 0. Raspberry Pi has 2 additional AUX SPI bus, but 
+
+```
+from machine import SPI
+
+# construct an SPI bus
+spi = SPI(0)            # only bus #0 is available
+spi.init(polarity=1, phase=1, baudrate=10000000)
+spi.read(10)            # read 10 bytes on MISO
+spi.read(10, write=0xff)      # read 10 bytes while outputing 0xff on MOSI
+
+buf = bytearray(50)     # create a buffer
+spi.readinto(buf)       # read into the given buffer (reads 50 bytes in this case)
+spi.readinto(buf, write=0xff) # read into the given buffer and output 0xff on MOSI
+
+spi.write(b'12345')     # write 5 bytes on MOSI
+
+buf = bytearray(4)      # create a buffer
+spi.write_readinto(b'1234', buf) # write to MOSI and read from MISO into the buffer
+spi.write_readinto(buf, buf) # write buf to MOSI and read MISO back into buf
+```
+
+## SD Card
+
+To access on-board SD card slot, use the machine.SD class:
+
+```
+import os
+from machine import SD
+
+sd = SD()
+os.mount(sd, '/sd')
+os.chdir('sd')
+os.listdir()
+```
+
+Write methods is not yet implemented. You can only read from the SD card.
+
+To auto-mount SD card at booting,  set MICROPY_MOUNT_SD_CARD to non-zero value in mpconfigport.mk.
+
 ## GPU frame buffer
 
-GPU frame buffer is supported. The image is displayed on HDMI port.
-Use the gpu module with framebuf module:
+The Raspberry Pi's GPU frame buffer is supported. The image drawn to the frame buffer is immediately displayed on HDMI port.
+Use the gpu module with framebuf class:
+
 ```
 import gpu, framebuf
 
@@ -64,3 +129,9 @@ fb.line(100, 40, 120, 100, 0x7689)
 fb.rect(120, 100, 90, 60, 0x3333)
 fb.fill_rect(140, 120, 50, 20, 0xfa00)
 ```
+
+## USB keyboard (experimental)
+
+You can activate the built-in USB host driver by setting MICROPY_HW_USBHOST to non-zero value in mpconfigport.mk.
+
+Remember that the current USB keyboard support is VERY unstable. You have to provide against system crash. 
