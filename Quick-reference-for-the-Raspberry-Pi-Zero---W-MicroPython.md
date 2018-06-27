@@ -130,8 +130,24 @@ fb.rect(120, 100, 90, 60, 0x3333)
 fb.fill_rect(140, 120, 50, 20, 0xfa00)
 ```
 
+## FBConsole
+
+FBConsole is a built-in frozen module which implements a framebuffer console. RPiScreen class is subclass of FrameBuffer class associated with GPU frame buffer. FBConsole class is a stream-like class which can be used with os.dupterm().
+
+```
+from FBConsole import FBConsole, RPiScreen
+import gpu, os
+
+# make GPU framebuffer for REPL output
+gpu.fb_init(480,270,screen_w=1920,screen_h=1080)
+theScreen = FBConsole(RPiScreen(480,270))
+os.dupterm(theScreen)
+```
+
+
+
 ## USB keyboard (experimental)
 
-You can activate the built-in USB host driver by setting MICROPY_HW_USBHOST to non-zero value in mpconfigport.mk.
+You can activate the built-in USB host driver by setting MICROPY_HW_USBHOST to non-zero value in mpconfigport.mk. Current implementation is experimental and does not use IRQ ( you cannot interrupt your script by Control-C).
 
 Remember that the current USB keyboard support is VERY unstable. You have to provide against system crash. 
