@@ -6,7 +6,7 @@ GPIO pin chart from [openclipart](https://openclipart.org/detail/280972/raspberr
 The MicroPython REPL is on UART1 (board pin #8=GPIO14=TX, board pin #10=GPIO15=RX) at baudrate 115200, 8 bits, none parity, 1 stop bit.
 
 ## Delay and timing
-Use the time module:
+Use the `time` module:
 ```
 import time
 
@@ -19,12 +19,11 @@ delta = time.ticks_diff(time.ticks_ms(), start) # compute time difference
 
 ## Timers
 
-System timers are supported. Use the machine.Timer class with timer ID of 1 or 3:
+System timers are supported. Use the `machine.Timer` class with timer ID of 1 or 3:
 ```
 from machine import Timer
 
-tim = Timer(1)
-tim.init(period=500000, mode=Timer.ONE_SHOT, callback=lambda t:print(1))
+tim = Timer(1, period=500000, mode=Timer.ONE_SHOT, callback=lambda t:print(1))
 tim.init(period=1000000, mode=Timer.PERIODIC, callback=lambda t:print(2))
 tim.deinit()
 ```
@@ -33,7 +32,7 @@ The period is in microseconds.
 Timer ID 0 and 2 are used by GPU and not usable.
 
 ## Pins and GPIO
-Use the machine.Pin class:
+Use the `machine.Pin` class:
 ```
 from machine import Pin
 
@@ -73,7 +72,7 @@ i2c.writeto(0x3a, buf)  # write the given buffer to the slave
 
 The hardware SPI bus only works on following pins: MOSI is board pin #19 = GPIO10, MISO is board pin #21 = GPIO9, SCK is board pin #23 = GPIO11. Software SPI is currently not implemented. 
 
-Use the machine.SPI class with bus ID of 0. Raspberry Pi has 2 additional AUX SPI bus, but 
+Use the machine.SPI class with bus ID of 0. .
 
 ```
 from machine import SPI
@@ -95,28 +94,55 @@ spi.write_readinto(b'1234', buf) # write to MOSI and read from MISO into the buf
 spi.write_readinto(buf, buf) # write buf to MOSI and read MISO back into buf
 ```
 
+## Hardware PWM
+
+The hardware PWM only works on following pins: GPIO12, GPIO18, GPIO40, GPIO52 for PWM0, GPIO13, GPIO19, GPIO41, GPIO45, GPIO53 for PWM1. You may also use ID of 0 or 1 without specifying output pin if you want to configure alternate functions separately.  
+
+The default PWM system clock is configured to be 960KHz and the default PWM period is 960. It means that the default PWM output frequency is 1KHz and you can change its duty cycle in 1/960 step.
+
+```
+from machine import PWM, Pin
+
+p0=PWM(Pin(18))     # use GPIO18 for output. frequency = 1KHz, duty = 50%
+p0.init(freq=50)    # 50Hz (1 period = 960000/50 = 19200 ticks)
+p0.duty_ticks(480)  # PWM0 duty = 480/19200 = 2.5% = 0.5ms
+p0.duty_u16(7864)   # PWM0 duty = 7864/65536 = 12% = 2.4ms
+p0.active(False)    # stop PWM0 output
+p1=PWM(1)           # use PWM1 with no output pin
+```
+
 ## SD Card
 
-To access on-board SD card slot, use the machine.SD class:
+SD card is mounted on `/sd` and can be used in the standard way of accessing files in Python.  To disable auto-mounting SD card,  set `MICROPY_MOUNT_SD_CARD` to zero in `mpconfigport.mk`.
+
+To read/write blocks of the card directly, use `machine.SD` class:
 
 ```
 import os
+os.listdir()               # read FAT formatted SD
+
 from machine import SD
-
 sd = SD()
-os.mount(sd, '/sd')
-os.chdir('sd')
-os.listdir()
+# sd.ioctl(1,0) # This is necessary if SD auto-mount is off
+buf=bytearray(512)
+sd.readblocks(0x2000, buf) # read the block number 0x2000
+
+# then dump it
+for p in range(0, 512, 16):
+    print("%04x:" % p, end='')
+    for i in range(16):
+        print("%02x " % buf[p+i], end='')
+    print("  ", end='')
+    for i in range(16):
+        c = buf[p+i]
+        print('.' if c < 32 or c > 127 else chr(c), end='')
+    print()
 ```
-
-Write methods is not yet implemented. You can only read from the SD card.
-
-To auto-mount SD card at booting,  set MICROPY_MOUNT_SD_CARD to non-zero value in mpconfigport.mk.
 
 ## GPU frame buffer
 
 The Raspberry Pi's GPU frame buffer is supported. The image drawn to the frame buffer is immediately displayed on HDMI port.
-Use the gpu module with framebuf class:
+Use the `gpu` module with `framebuf` class:
 
 ```
 import gpu, framebuf
@@ -130,24 +156,21 @@ fb.rect(120, 100, 90, 60, 0x3333)
 fb.fill_rect(140, 120, 50, 20, 0xfa00)
 ```
 
-## FBConsole
+## Clock Manager
 
-FBConsole is a built-in frozen module which implements a framebuffer console. RPiScreen class is subclass of FrameBuffer class associated with GPU frame buffer. FBConsole class is a stream-like class which can be used with os.dupterm().
+Some peripherals of Raspberry Pi have its own clock manager. Use the `machine.Clock` class to configure them. Current supported peripherals are: GP0, GP1, GP2, PCM, PWM. Available clock sources are: OSC(19.2MHz), HDMI(216MHz), PLLD(500MHz), PLLC(1GHz).
 
 ```
-from FBConsole import FBConsole, RPiScreen
-import gpu, os
+from machine import Clock
 
-# make GPU framebuffer for REPL output
-gpu.fb_init(480,270,screen_w=1920,screen_h=1080)
-theScreen = FBConsole(RPiScreen(480,270))
-os.dupterm(theScreen)
+Clock(Clock.PWM, source=Clock.OSC, divi=20, divf=0, mash=0) # set PWM to OSC/20. (=960KHz)
 ```
 
 
 
 ## USB keyboard (experimental)
 
-You can activate the built-in USB host driver by setting MICROPY_HW_USBHOST to non-zero value in mpconfigport.mk. Current implementation is experimental and does not use IRQ ( you cannot interrupt your script by Control-C).
+You can activate the built-in USB host driver by setting `MICROPY_HW_USBHOST` to non-zero value in `mpconfigport.mk`. Current implementation is experimental and does not use IRQ ( you cannot interrupt your script by Control-C).
 
 Remember that the current USB keyboard support is VERY unstable. You have to provide against system crash. 
+
